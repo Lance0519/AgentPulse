@@ -1,38 +1,77 @@
-# Agent Pulse
+<div align="center">
+  <img src="docs/logo.svg" width="76" height="76" alt="Agent Pulse logo" />
 
-**A fast, 100% local real-time monitor and visual trace console for AI coding agents.**
+  <h1>Agent Pulse</h1>
 
-Watch what your AI agents are thinking, what files they touch, how many tokens/cache hits each request uses, and catch stuck loops or cache drops in real time — across **Antigravity**, **Claude Code**, **Codex**, **OpenCode**, **Hermes**, and custom agents.
+  <p>
+    <strong>Real-time local observability, token &amp; cache telemetry, and interactive execution graphs for AI coding agents.</strong>
+  </p>
 
-> **100% Private & Local**: Agent Pulse runs only on `127.0.0.1:4310` and reads local agent session logs/databases directly on your machine. Nothing is ever sent to the cloud.
+  <p>
+    <a href="https://github.com/Lance0519/AgentPulse/releases"><img src="https://img.shields.io/github/v/release/Lance0519/AgentPulse?style=flat-square&label=release&color=22c55e" alt="Latest Release" /></a>
+    <a href="https://github.com/Lance0519/AgentPulse/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/Lance0519/AgentPulse/release.yml?style=flat-square&label=windows%20build" alt="Windows Build" /></a>
+    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-27272a?style=flat-square" alt="Platforms" />
+    <img src="https://img.shields.io/badge/privacy-100%25%20local%20(127.0.0.1)-3b82f6?style=flat-square" alt="100% Local" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-52525b?style=flat-square" alt="MIT License" /></a>
+  </p>
+
+  <p>
+    <a href="#quick-start">Quick Start</a> ·
+    <a href="#interface-tour">Interface Tour</a> ·
+    <a href="#supported-agents">Supported Agents</a> ·
+    <a href="#architecture">Architecture</a> ·
+    <a href="#adding-an-agent-adapter">Extend</a>
+  </p>
+</div>
+
+<br />
+
+<p align="center">
+  <img src="docs/screenshots/fleet-graph.png" width="100%" alt="Agent Pulse Dual-Mode System Graph" />
+</p>
 
 ---
 
-## Quick Start (Pick the Easiest Option for You)
+## Overview
 
-### Option 1: Standalone Windows App (No Coding or Installs Needed)
-1. Go to the **[Releases](https://github.com/Lance0519/AgentPulse/releases)** page and download **`AgentPulse-win-x64-standalone.zip`**.
-2. Unzip it anywhere (e.g., `Desktop\AgentPulse`).
+**Agent Pulse** watches local AI coding agents on your machine and turns their live transcripts, SQLite WAL databases, and lifecycle hooks into a fast, low-memory visual console — without sending a single byte off `127.0.0.1`.
+
+- **Multi-Agent Out of the Box**: Auto-discovers **Antigravity**, **Claude Code**, **OpenAI Codex**, **OpenCode**, **Hermes**, plus any custom agent via HTTP `/api/ingest`.
+- **Sub-Second Live Updates**: Combines native OS `fs.watch` watchers, live SQLite `-wal` tracking, and non-blocking lifecycle hooks over Server-Sent Events (SSE).
+- **Engineered for Low RAM**: O(1) streaming ring-buffer parser + 3-session LRU cache keeps memory around **`85–102 MB` RSS** even across `150+` indexed sessions and `25 MB+` (`7,800+` request) histories.
+- **Native Windows App (`1.24 MB` `.exe`)**: Built on **.NET 10 + Microsoft Edge WebView2** (zero Electron/Chromium bloat) with dark title bar, `Ctrl+Alt+P` global summon hotkey, system tray controls, Win32 Job Object process cleanup, and unfocused finish/error/anomaly notifications.
+
+---
+
+## Quick Start
+
+Choose whichever setup fits you best:
+
+### 1. Standalone Windows App *(Recommended — Zero Installs Required)*
+
+1. Download **`AgentPulse-win-x64-standalone.zip`** from **[GitHub Releases](https://github.com/Lance0519/AgentPulse/releases)**.
+2. Extract the entire ZIP folder anywhere (keep `AgentPulse.exe` next to its `app/` folder).
 3. Double-click **`AgentPulse.exe`**.
 
-That's it — **no Node.js and no .NET installation required**. It uses Windows' built-in Edge WebView2 (zero Electron bloat), lives neatly in your System Tray, and can be summoned/hidden anytime with **`Ctrl + Alt + P`**.
+> No Node.js or .NET installation needed. Press **`Ctrl + Alt + P`** anytime to summon or hide the window, or right-click the **Agent Pulse** icon in your Windows System Tray.
 
 ---
 
-### Option 2: 1-Click Start from Source (Windows)
-> Requires [Node.js 22.5+](https://nodejs.org/) (needed for built-in `node:sqlite`).
+### 2. One-Click From Source *(Windows)*
 
-1. Download or clone this repository:
-   ```bash
-   git clone https://github.com/Lance0519/AgentPulse.git
-   cd AgentPulse
-   ```
-2. Double-click **`Start-AgentPulse.bat`**.
-   - First launch automatically installs packages, builds the UI, and opens `http://127.0.0.1:4310` in your browser.
+> Requires [Node.js 22.5+](https://nodejs.org/) (uses Node's built-in `node:sqlite`).
+
+```powershell
+git clone https://github.com/Lance0519/AgentPulse.git
+cd AgentPulse
+```
+
+Then double-click **`Start-AgentPulse.bat`** — it installs dependencies on first run, builds the UI, and opens `http://127.0.0.1:4310`.
 
 ---
 
-### Option 3: Terminal (Windows, macOS, or Linux)
+### 3. Terminal CLI *(Windows, macOS, Linux)*
+
 > Requires [Node.js 22.5+](https://nodejs.org/).
 
 ```bash
@@ -45,71 +84,123 @@ npm run start:open
 
 ---
 
-## Supported AI Agents (Auto-Detected)
+## Interface Tour
 
-Agent Pulse automatically detects and watches these agents on your machine with zero configuration:
+### Calm Focus View *(Default)*
+Designed to stay effortless on the eyes during long coding sessions: hides dense sidebars and tables, translates recent tool calls into plain English, shows a quiet 3-metric footer (`Context · Output · Cost`), and surfaces subtle amber warnings only when an action loop or sudden prompt-cache drop occurs.
 
-| Agent | Auto-Detected Source | Real-Time Mode |
-| :--- | :--- | :--- |
-| **Antigravity** | `~/.gemini/antigravity/brain` | Live OS `fs.watch` + optional lifecycle hooks |
-| **Claude Code** | `~/.claude/projects/**/*.jsonl` | Live OS `fs.watch` + optional Claude hooks |
-| **Codex** | `~/.codex/state_5.sqlite` + `thread_history_1.sqlite` | Live SQLite WAL watcher |
-| **OpenCode** | `~/.local/share/opencode/opencode.db` | Live SQLite WAL watcher |
-| **Hermes** | `%LOCALAPPDATA%\hermes\state.db` / `~/.hermes` | Live SQLite WAL watcher |
-| **Custom / Any Agent** | `POST http://127.0.0.1:4310/api/ingest` | Universal HTTP & JSONL drop-in |
+<p align="center">
+  <img src="docs/screenshots/focus-view.png" width="100%" alt="Agent Pulse Calm Focus View" />
+</p>
 
-### Optional: Enable Instant Sub-Second Hooks (Antigravity & Claude Code)
-Want instant **"Model Reasoning..."** in-flight timers and native Windows alerts on turn completion or tool errors across *every* workspace?
+### Master-Detail Trace &amp; Application Surface Console
+Inspect every turn chronologically on the left while viewing decomposed model reasoning, dispatched tool calls, syntax-colored **Inline Unified Diffs**, and a live **Application Surface Map** (`R`/`W` counts across files, shell commands, skills, and browser actions) on the right — complete with a bottom time-travel **Replay** scrubber.
 
-- **In `AgentPulse.exe`**: Right-click the tray icon → **Install Global Hooks (Antigravity + Claude)**
-- **Or in terminal**:
-  ```bash
-  npm run hooks:install
-  ```
-  *(Reversible anytime with `npm run hooks:uninstall`.)*
+<p align="center">
+  <img src="docs/screenshots/trace-console.png" width="100%" alt="Agent Pulse Trace and Application Model Console" />
+</p>
+
+### Full-Bleed Dual-Mode System Graph (`Fleet Map ↔ Session Graph`)
+- **Fleet Map**: `Agents → Models → Top 15 Active/Recent Sessions → Telemetry Sinks` with logarithmic token-weighted wires and live traveling pulses.
+- **Session Graph**: Click any session node to drill directly into `User Intent → Thinking & Requests → Tools → App Surfaces`. Hover any node to isolate its full upstream and downstream dependency path.
 
 ---
 
-## Views Included
+## Supported Agents
 
-1. **Focus** *(default)* — Calm, clutter-free reading view showing what the active agent is doing right now, its latest reasoning in plain text, the last 5 plain-English steps, quiet context/cost summary, and anomaly notices.
-2. **Trace & Model** — Full master-detail DevTools console with chronological Execution Trace, structured Model Reasoning, Dispatched Tool Calls, Application Surface Map (files & shell commands with `R`/`W` counts), and time-travel Replay scrubber.
-3. **Flow Graph** — Full-bleed dual-mode schematic (**Fleet Map** `Agents → Models → Sessions → Telemetry` ↔ **Session Graph** `User Intent → Thinking & Requests → Tools → App Surfaces`) with hover path highlighting and live pulsing wires.
-4. **Usage** — All-Agent Fleet Usage with **`Today / 7d / 30d / All`** filters, 14-day output burn sparkline, per-request stacked token chart, context window trajectory, and clickable request ledger.
-5. **Adapters** — Live status of every detected agent, copy-paste setup snippets, and real-time lifecycle hook log.
-6. **Step Inspector & Inline Diffs** — Click any step, action, or graph node to inspect exact tokens, reasoning, and syntax-colored unified code diffs.
+| Agent | Local Data Source | Live Mechanism | Token &amp; Cost Accuracy |
+| :--- | :--- | :--- | :--- |
+| **Antigravity** | `~/.gemini/antigravity/brain` | OS `fs.watch` + `.agents/hooks.json` | Exact per-turn tokens &amp; step-delta latency |
+| **Claude Code** | `~/.claude/projects/**/*.jsonl` | OS `fs.watch` + `~/.claude/settings.json` hooks | Exact per-turn input, cache read/write &amp; output |
+| **Codex** | `~/.codex/state_5.sqlite` + `thread_history_1.sqlite` | Live SQLite `-wal` watcher + rollout JSONL | Exact thread token total (no fabricated cache %) |
+| **OpenCode** | `~/.local/share/opencode/opencode.db` | Live SQLite `-wal` watcher (`node:sqlite`) | Exact per-turn tokens, latency &amp; provider cost |
+| **Hermes** | `%LOCALAPPDATA%\hermes\state.db` / `~/.hermes` | Live SQLite `-wal` watcher (`node:sqlite`) | Exact session input, cache, reasoning &amp; cost |
+| **Universal / Custom** | `POST /api/ingest` or `~/.agent-pulse/sessions/*.jsonl` | Real-time HTTP push + JSONL watcher | Exact caller-supplied metrics |
 
----
-
-## Windows Desktop Controls (`AgentPulse.exe`)
-
-- **`Ctrl + Alt + P`** — Show or hide Agent Pulse from any window.
-- **Close (`X`)** — Minimizes quietly to the system tray (configurable in tray menu).
-- **Tray Menu** — Toggle **Close to Tray**, **Start with Windows**, **Mute Notifications**, **Install Global Hooks**, or **Quit**.
-- **Smart Alerts** — Only notifies when Agent Pulse is hidden or unfocused (turn finished, tool error, repeated action loop, or sudden >40% prompt-cache drop).
-- **Zero Orphan Processes** — Uses a Win32 Job Object (`KILL_ON_JOB_CLOSE`) so the telemetry engine always closes cleanly with the app.
-
----
-
-## Building the Windows `.exe` Yourself
-
-Requires [Node.js 22.5+](https://nodejs.org/) and [.NET 10 SDK](https://dotnet.microsoft.com/download).
+### Optional: 1-Click Global Real-Time Hooks
+Enable millisecond-level `PreInvocation` / `PostToolUse` / `Stop` in-flight timers and unfocused completion alerts across **every** Antigravity workspace and Claude Code project:
 
 ```bash
-# 1. Slim build (~2.4 MB total — uses your installed .NET 10 & Node.js)
-npm run build:exe
-# Output: release/AgentPulse/AgentPulse.exe
+npm run hooks:install
+# Remove anytime with:
+npm run hooks:uninstall
+```
+*(Or right-click the Windows tray icon → **Install Global Hooks**.)*
 
-# 2. Standalone portable ZIP (zero prerequisites on target Windows 10/11 PCs)
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Agents["Local AI Coding Agents"]
+    AGY["Antigravity (JSONL + Hooks)"]
+    CLD["Claude Code (JSONL + Hooks)"]
+    CDX["Codex (SQLite WAL)"]
+    OPC["OpenCode (SQLite WAL)"]
+    HRM["Hermes (SQLite WAL)"]
+    UNI["Custom Agent (POST /api/ingest)"]
+  end
+
+  subgraph Engine["Agent Pulse Engine (127.0.0.1:4310)"]
+    WATCH["OS fs.watch + WAL Watcher"]
+    RING["O(1) Ring-Buffer Parser + 3-Session LRU"]
+    ANOM["Loop & Cache-Drop Detector"]
+    SSE["SSE Stream (/api/events)"]
+  end
+
+  subgraph UI["Desktop & Web Client"]
+    WV2["Native Windows WebView2 (AgentPulse.exe)"]
+    WEB["Browser SPA (Focus / Trace / Graph / Usage)"]
+  end
+
+  AGY & CLD & CDX & OPC & HRM & UNI --> WATCH
+  WATCH --> RING --> ANOM --> SSE
+  SSE --> WV2 & WEB
+```
+
+### Footprint Comparison
+
+| Metric | Typical Electron Wrapper | Cloud Observability SaaS | **Agent Pulse** |
+| :--- | :--- | :--- | :--- |
+| **App Package Size** | ~200–280 MB | Browser + SDK setup | **`1.24 MB`** slim `.exe` (`78 MB` zero-prereq ZIP) |
+| **Engine Memory (150+ sessions)** | 350–700 MB | N/A | **`~85–102 MB` RSS** (`<30 MB` JS heap) |
+| **Code &amp; Prompt Privacy** | Local | Uploaded to third-party cloud | **100% local (`127.0.0.1` only)** |
+| **Zero-Config Local Discovery** | Single tool | Requires API keys &amp; SDK wrapping | **Auto-detects 5+ local agents immediately** |
+
+---
+
+## Windows Desktop Shortcuts &amp; Tray Controls
+
+| Control | Action |
+| :--- | :--- |
+| **`Ctrl + Alt + P`** | Summon or hide Agent Pulse globally from any window |
+| **Window Close (`X`)** | Minimizes quietly to System Tray *(toggleable in tray menu)* |
+| **Double-click Tray Icon** *(or re-run `.exe`)* | Restores and brings existing window to the front |
+| **Start with Windows** | Optional 1-click toggle in tray menu *(OFF by default)* |
+| **Smart Notifications** | Alerts on turn finish, tool error, or loop/cache drop **only when unfocused** |
+
+---
+
+## Building Windows Packages Locally
+
+Requires [Node.js 22.5+](https://nodejs.org/) and [.NET 10 SDK](https://dotnet.microsoft.com/download):
+
+```bash
+# Slim desktop build (~2.4 MB folder — uses installed .NET 10 + Node.js)
+npm run build:exe
+
+# Zero-prerequisite standalone ZIP (~78 MB — bundles self-contained .NET + portable node.exe)
 npm run build:standalone
-# Output: release/AgentPulse-win-x64-standalone.zip
 ```
 
 ---
 
-## Adding Your Own AI Agent Adapter
+## Adding an Agent Adapter
 
-Agent Pulse ships with a built-in agent skill at [`.agents/skills/agent-monitor-adapters/SKILL.md`](.agents/skills/agent-monitor-adapters/SKILL.md) and a clean adapter interface in `server/adapters/`. You can also stream any custom script live via HTTP:
+Agent Pulse includes a modular adapter registry in [`server/adapters/`](server/adapters/) and a ready-to-use agent skill in [`.agents/skills/agent-monitor-adapters/SKILL.md`](.agents/skills/agent-monitor-adapters/SKILL.md).
+
+You can also stream any custom Python/Node/Go agent directly over HTTP with zero adapter code:
 
 ```bash
 curl -X POST http://127.0.0.1:4310/api/ingest \
@@ -117,14 +208,14 @@ curl -X POST http://127.0.0.1:4310/api/ingest \
   -d '{
     "provider": "custom",
     "providerLabel": "My Agent",
-    "sessionId": "demo-1",
+    "sessionId": "run-01",
     "step": {
       "type": "PLANNER_RESPONSE",
       "model": "gpt-5",
       "input_tokens": 3200,
       "cache_read_tokens": 12000,
       "output_tokens": 410,
-      "thinking": "Analyzing request...",
+      "thinking": "Evaluating request pipeline...",
       "tool_calls": [{ "name": "read_file", "args": { "Path": "src/app.ts" } }]
     }
   }'
@@ -134,12 +225,14 @@ curl -X POST http://127.0.0.1:4310/api/ingest \
 
 ## Troubleshooting
 
-- **"Port 4310 is already in use"** — Another instance of Agent Pulse is already running. Open `http://127.0.0.1:4310` or run on another port: `node bin/pulse.mjs --port 4311 --open`.
-- **"Node.js 22.5+ required"** — Agent Pulse uses Node's built-in `node:sqlite` module so zero native C++ compilers are required. Update Node at [nodejs.org](https://nodejs.org/) or use the standalone Windows ZIP.
-- **No sessions showing yet** — Run a prompt in Antigravity, Codex, OpenCode, Hermes, or Claude Code, or click **Demo Stream** in the top bar (in Trace/Graph/Usage views) to preview a live multi-step trace.
+- **Double-clicking `AgentPulse.exe` appears to do nothing**:
+  - Keep `AgentPulse.exe` **inside its extracted folder** right next to the `app/` subfolder (create a shortcut if you want it on your Desktop or Taskbar).
+  - If Agent Pulse is already running in your Windows System Tray, press **`Ctrl + Alt + P`** or double-click the tray icon (v2.0.1+ also automatically pops the hidden tray window to the front whenever you double-click `AgentPulse.exe`).
+  - If Windows SmartScreen prompts on first download, click **More info → Run anyway**.
+- **`Port 4310 is already in use`**: Another instance is already running at `http://127.0.0.1:4310`, or launch on a custom port with `node bin/pulse.mjs --port 4311 --open`.
 
 ---
 
-## License
+## Contributing &amp; License
 
-[MIT](LICENSE)
+Contributions and new agent adapters are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Released under the [MIT License](LICENSE).

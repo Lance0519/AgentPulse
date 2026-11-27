@@ -151,6 +151,7 @@ internal sealed class ChildProcessJob : IDisposable
 internal static class Program
 {
     private const string MutexName = "Local\\AgentPulseDesktopSingleton_v1";
+    public const string ShowEventName = "Local\\AgentPulseShowWindowEvent_v1";
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -164,13 +165,22 @@ internal static class Program
         using var mutex = new Mutex(true, MutexName, out bool createdNew);
         if (!createdNew)
         {
-            foreach (var proc in Process.GetProcessesByName("AgentPulse"))
+            // Signal the running instance (works even when hidden in system tray with MainWindowHandle == 0!)
+            try
             {
-                if (proc.Id != Environment.ProcessId && proc.MainWindowHandle != IntPtr.Zero)
+                using var evt = EventWaitHandle.OpenExisting(ShowEventName);
+                evt.Set();
+            }
+            catch
+            {
+                foreach (var proc in Process.GetProcessesByName("AgentPulse"))
                 {
-                    ShowWindow(proc.MainWindowHandle, 9);
-                    SetForegroundWindow(proc.MainWindowHandle);
-                    break;
+                    if (proc.Id != Environment.ProcessId && proc.MainWindowHandle != IntPtr.Zero)
+                    {
+                        ShowWindow(proc.MainWindowHandle, 9);
+                        SetForegroundWindow(proc.MainWindowHandle);
+                        break;
+                    }
                 }
             }
             return;
@@ -215,6 +225,7 @@ internal sealed class MainForm : Form
     private readonly AppSettings _settings;
     private readonly ChildProcessJob _childJob = new();
     private readonly CancellationTokenSource _alertCts = new();
+    private readonly EventWaitHandle _showEvent = new(false, EventResetMode.AutoReset, Program.ShowEventName);
     private readonly ToolStripMenuItem _closeToTrayItem;
     private readonly ToolStripMenuItem _startWithWinItem;
     private readonly ToolStripMenuItem _muteAlertsItem;
@@ -320,6 +331,7 @@ internal sealed class MainForm : Form
         {
             ApplyDarkTitleBar();
             RegisterHotKey(Handle, HOTKEY_ID, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, (uint)Keys.P);
+            _ = Task.Run(() => ListenForShowSignal(_alertCts.Token));
         };
         Shown += async (_, _) => await InitializeAsync();
         ResizeEnd += (_, _) => PersistWindowBounds();
@@ -468,7 +480,9 @@ internal sealed class MainForm : Form
         var appRoot = ResolveAppRoot();
         if (appRoot == null)
         {
-            _splashLabel.Text = "Could not locate app/bin/pulse.mjs next to AgentPulse.exe.";
+            const string msg = "Keep AgentPulse.exe inside its extracted folder (next to the 'app' directory) so it can load its UI and telemetry engine.";
+            _splashLabel.Text = msg;
+            MessageBox.Show(msg, "Agent Pulse — Missing 'app' Folder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
@@ -672,7 +686,27 @@ internal sealed class MainForm : Form
     {
         Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        TopMost = true;
         Activate();
+        BringToFront();
+        TopMost = false;
+    }
+
+    private void ListenForShowSignal(CancellationToken ct)
+    {
+        var handles = new WaitHandle[] { _showEvent, ct.WaitHandle };
+        while (!ct.IsCancellationRequested)
+        {
+            int idx = WaitHandle.WaitAny(handles);
+            if (idx == 0 && !IsDisposed && IsHandleCreated)
+            {
+                try { BeginInvoke(RestoreWindow); } catch { }
+            }
+            else
+            {
+                break;
+            }
+        }
     }
 
     private void OpenInExternalBrowser()
