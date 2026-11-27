@@ -1,0 +1,14 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+release/
+
+# .NET build artifacts
+desktop/bin/
+desktop/obj/
+desktop/app.ico
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
