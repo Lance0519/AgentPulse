@@ -8,16 +8,16 @@ export const COGNITIVE_PHASES = [
 ];
 
 export const PROVIDER_META = {
-  antigravity: { label: 'Antigravity', color: '#60a5fa' },
-  claude: { label: 'Claude Code', color: '#d97757' },
-  codex: { label: 'Codex', color: '#10b981' },
-  opencode: { label: 'OpenCode', color: '#a78bfa' },
-  hermes: { label: 'Hermes', color: '#eab308' },
-  universal: { label: 'Custom', color: '#94a3b8' },
+  antigravity: { label: 'Antigravity', color: 'var(--p-antigravity, #60a5fa)' },
+  claude: { label: 'Claude Code', color: 'var(--p-claude, #d97757)' },
+  codex: { label: 'Codex', color: 'var(--p-codex, #10b981)' },
+  opencode: { label: 'OpenCode', color: 'var(--p-opencode, #a78bfa)' },
+  hermes: { label: 'Hermes', color: 'var(--p-hermes, #eab308)' },
+  universal: { label: 'Custom', color: 'var(--p-universal, #94a3b8)' },
 };
 
 export function getProviderMeta(provider = 'antigravity') {
-  return PROVIDER_META[provider] || { label: provider, color: '#94a3b8' };
+  return PROVIDER_META[provider] || { label: provider, color: 'var(--p-universal, #94a3b8)' };
 }
 
 export function formatNum(n = 0) {

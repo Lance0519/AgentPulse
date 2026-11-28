@@ -118,7 +118,7 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
         <div className="section-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span>All-Agent Fleet Usage</span>
-            <span className="mono" style={{ color: '#71717a', fontWeight: 400 }}>
+            <span className="mono" style={{ color: 'var(--text-3)', fontWeight: 400 }}>
               {fleetTotals.sessions} sess · {formatNum(fleetTotals.requests)} reqs · {formatCost(fleetTotals.cost)}
             </span>
           </div>
@@ -140,14 +140,14 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
         <div
           style={{
             padding: '10px 12px 6px',
-            borderBottom: '1px solid #22222a',
+            borderBottom: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 14,
           }}
         >
-          <span className="mono" style={{ fontSize: 10.5, color: '#71717a', whiteSpace: 'nowrap' }}>
+          <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
             14-DAY OUTPUT BURN
           </span>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, flex: 1, height: 28, maxWidth: 420 }}>
@@ -160,7 +160,7 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
                   style={{
                     flex: 1,
                     height: `${hPct}%`,
-                    background: d.tokens > 0 ? '#60a5fa' : '#22222a',
+                    background: d.tokens > 0 ? 'var(--c-input)' : 'var(--border)',
                     borderRadius: '2px 2px 0 0',
                     opacity: d.tokens > 0 ? 0.85 : 0.6,
                   }}
@@ -168,7 +168,7 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
               );
             })}
           </div>
-          <span className="mono" style={{ fontSize: 10.5, color: '#a1a1aa', whiteSpace: 'nowrap' }}>
+          <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-2)', whiteSpace: 'nowrap' }}>
             Peak {formatNum(maxDailyOut)} out/day
           </span>
         </div>
@@ -190,7 +190,7 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
             <tbody>
               {filteredFleet.length === 0 ? (
                 <tr style={{ cursor: 'default' }}>
-                  <td colSpan={8} style={{ color: '#71717a', textAlign: 'center', padding: 16 }}>
+                  <td colSpan={8} style={{ color: 'var(--text-3)', textAlign: 'center', padding: 16 }}>
                     No sessions active in this time window.
                   </td>
                 </tr>
@@ -207,9 +207,9 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
                       </td>
                       <td className="mono">{ps.sessions}</td>
                       <td className="mono">{formatNum(ps.requests)}</td>
-                      <td className="mono" style={{ color: '#60a5fa' }}>{formatNum(ps.inputTokens)}</td>
-                      <td className="mono" style={{ color: '#2dd4bf' }}>{formatNum(ps.cacheReadTokens)}</td>
-                      <td className="mono" style={{ color: '#f59e0b' }}>{formatNum(ps.outputTokens)}</td>
+                      <td className="mono" style={{ color: 'var(--c-input)' }}>{formatNum(ps.inputTokens)}</td>
+                      <td className="mono" style={{ color: 'var(--c-cache)' }}>{formatNum(ps.cacheReadTokens)}</td>
+                      <td className="mono" style={{ color: 'var(--c-output)' }}>{formatNum(ps.outputTokens)}</td>
                       <td className="mono">{formatNum(ps.toolCalls)}</td>
                       <td className="mono">{formatCost(ps.estimatedCostUsd)}</td>
                     </tr>
@@ -227,28 +227,28 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
           <div className="section-head">
             <span>Session Tokens / Request</span>
             <div className="mono" style={{ display: 'flex', gap: 10, fontSize: 10.5, fontWeight: 500 }}>
-              <span style={{ color: '#2dd4bf' }}>■ Cache</span>
-              <span style={{ color: '#60a5fa' }}>■ Input</span>
-              <span style={{ color: '#f59e0b' }}>■ Output</span>
+              <span style={{ color: 'var(--c-cache)' }}>■ Cache</span>
+              <span style={{ color: 'var(--c-input)' }}>■ Input</span>
+              <span style={{ color: 'var(--c-output)' }}>■ Output</span>
             </div>
           </div>
           <div className="section-body">
             {requests.length === 0 ? (
-              <div style={{ color: '#71717a', fontSize: 12, padding: 24 }}>No requests recorded.</div>
+              <div style={{ color: 'var(--text-3)', fontSize: 12, padding: 24 }}>No requests recorded.</div>
             ) : (
               <svg viewBox={`0 0 ${chartW} ${chartH}`} style={{ width: '100%', height: 205 }}>
                 {[0, 0.25, 0.5, 0.75, 1].map((t) => {
                   const y = padT + plotH * (1 - t);
                   return (
                     <g key={t}>
-                      <line x1={padL} y1={y} x2={chartW - 8} y2={y} stroke="#1f1f26" />
+                      <line x1={padL} y1={y} x2={chartW - 8} y2={y} stroke="var(--border)" />
                       <text
                         x={padL - 6}
                         y={y + 3}
                         textAnchor="end"
-                        fill="#71717a"
+                        fill="var(--text-3)"
                         fontSize="9.5"
-                        fontFamily="JetBrains Mono, monospace"
+                        fontFamily="var(--font-mono)"
                       >
                         {formatNum(Math.round(maxReqTokens * t))}
                       </text>
@@ -279,19 +279,19 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
                       onClick={() => onSelectStep(r)}
                     >
                       {isHov && (
-                        <rect x={x - 3} y={padT} width={barW + 6} height={plotH} fill="#1c1c23" rx="2" />
+                        <rect x={x - 3} y={padT} width={barW + 6} height={plotH} fill="var(--bg-3)" rx="2" />
                       )}
-                      <rect x={x} y={yCache} width={barW} height={Math.max(0, cacheH)} fill="#0d9488" />
-                      <rect x={x} y={yInput} width={barW} height={Math.max(0, inputH)} fill="#3b82f6" />
-                      <rect x={x} y={yOut} width={barW} height={Math.max(0, outH)} fill="#d97706" />
+                      <rect x={x} y={yCache} width={barW} height={Math.max(0, cacheH)} fill="var(--c-cache)" opacity="0.82" />
+                      <rect x={x} y={yInput} width={barW} height={Math.max(0, inputH)} fill="var(--c-input)" opacity="0.9" />
+                      <rect x={x} y={yOut} width={barW} height={Math.max(0, outH)} fill="var(--c-output)" opacity="0.9" />
                       {(requests.length <= 24 || i % Math.ceil(requests.length / 20) === 0) && (
                         <text
                           x={x + barW / 2}
                           y={chartH - 7}
                           textAnchor="middle"
-                          fill={isHov ? '#f4f4f5' : '#71717a'}
+                          fill={isHov ? 'var(--text-1)' : 'var(--text-3)'}
                           fontSize="9.5"
-                          fontFamily="JetBrains Mono, monospace"
+                          fontFamily="var(--font-mono)"
                         >
                           {r.requestIndex}
                         </text>
@@ -307,13 +307,13 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
                 style={{
                   marginTop: 6,
                   padding: '6px 9px',
-                  borderRadius: 4,
-                  background: '#09090b',
-                  border: '1px solid #22222a',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-0)',
+                  border: '1px solid var(--border)',
                   fontSize: 11,
                   display: 'flex',
                   justifyContent: 'space-between',
-                  color: '#a1a1aa',
+                  color: 'var(--text-2)',
                 }}
               >
                 <span>Req #{requests[hoveredIdx].requestIndex} · {requests[hoveredIdx].phase}</span>
@@ -344,16 +344,16 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
                     const areaD = `${lineD} L ${pts[pts.length - 1].x} 90 L ${pts[0].x} 90 Z`;
                     return (
                       <>
-                        {pts.length > 1 && <path d={areaD} fill="rgba(96, 165, 250, 0.1)" />}
-                        {pts.length > 1 && <path d={lineD} fill="none" stroke="#60a5fa" strokeWidth="1.6" />}
+                        {pts.length > 1 && <path d={areaD} fill="var(--c-input-area)" />}
+                        {pts.length > 1 && <path d={lineD} fill="none" stroke="var(--c-input)" strokeWidth="1.6" />}
                         {pts.map((p) => (
                           <circle
                             key={p.r.stepIndex}
                             cx={p.x}
                             cy={p.y}
                             r="3"
-                            fill="#f4f4f5"
-                            stroke="#09090b"
+                            fill="var(--text-1)"
+                            stroke="var(--bg-0)"
                             strokeWidth="1.2"
                             style={{ cursor: 'pointer' }}
                             onClick={() => onSelectStep(p.r)}
@@ -364,7 +364,7 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
                   })()}
                 </svg>
               ) : (
-                <div style={{ color: '#71717a', fontSize: 12 }}>No requests recorded.</div>
+                <div style={{ color: 'var(--text-3)', fontSize: 12 }}>No requests recorded.</div>
               )}
             </div>
           </div>
@@ -376,7 +376,7 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
             </div>
             <div className="section-body">
               {toolEntries.length === 0 ? (
-                <div style={{ color: '#71717a', fontSize: 12 }}>No tool calls in this session.</div>
+                <div style={{ color: 'var(--text-3)', fontSize: 12 }}>No tool calls in this session.</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                   {toolEntries.slice(0, 6).map(([name, count]) => (
@@ -386,7 +386,7 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
                         style={{
                           width: 120,
                           fontSize: 11,
-                          color: '#d4d4d8',
+                          color: 'var(--text-1)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -394,16 +394,17 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
                       >
                         {name}
                       </span>
-                      <div style={{ flex: 1, height: 6, background: '#1c1c23', borderRadius: 2, overflow: 'hidden' }}>
+                      <div style={{ flex: 1, height: 6, background: 'var(--bg-3)', borderRadius: 2, overflow: 'hidden' }}>
                         <div
                           style={{
                             width: `${(count / maxToolCount) * 100}%`,
                             height: '100%',
-                            background: '#71717a',
+                            background: 'var(--c-accent)',
+                            opacity: 0.78,
                           }}
                         />
                       </div>
-                      <span className="mono" style={{ fontSize: 11, color: '#a1a1aa', width: 26, textAlign: 'right' }}>
+                      <span className="mono" style={{ fontSize: 11, color: 'var(--text-2)', width: 26, textAlign: 'right' }}>
                         {count}
                       </span>
                     </div>
@@ -442,18 +443,18 @@ export default function UsageAnalyticsView({ sessions, slice, providerStats, onS
                 <tr key={r.stepIndex} onClick={() => onSelectStep(r)}>
                   <td className="mono" style={{ fontWeight: 600 }}>#{r.requestIndex}</td>
                   <td><span className="tag">{r.phase}</span></td>
-                  <td className="mono" style={{ fontSize: 11, color: '#a1a1aa' }}>{r.model}</td>
-                  <td className="mono" style={{ color: '#60a5fa' }}>{formatNum(r.inputTokens)}</td>
-                  <td className="mono" style={{ color: '#2dd4bf' }}>{formatNum(r.cacheReadTokens)}</td>
+                  <td className="mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{r.model}</td>
+                  <td className="mono" style={{ color: 'var(--c-input)' }}>{formatNum(r.inputTokens)}</td>
+                  <td className="mono" style={{ color: 'var(--c-cache)' }}>{formatNum(r.cacheReadTokens)}</td>
                   <td className="mono">
                     {r.cacheHitRate !== null && r.cacheHitRate !== undefined
                       ? `${Math.round(r.cacheHitRate * 100)}%`
                       : '—'}
                   </td>
-                  <td className="mono" style={{ color: '#f59e0b' }}>{formatNum(r.outputTokens)}</td>
+                  <td className="mono" style={{ color: 'var(--c-output)' }}>{formatNum(r.outputTokens)}</td>
                   <td className="mono">{formatDuration(r.latencyMs)}</td>
                   <td className="mono">{formatCost(r.estimatedCostUsd)}</td>
-                  <td className="mono" style={{ fontSize: 11, color: '#a1a1aa' }}>
+                  <td className="mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>
                     {r.toolCalls?.length ? r.toolCalls.map((t) => t.name).join(', ') : '—'}
                   </td>
                 </tr>

@@ -17,15 +17,15 @@ import {
 } from '../utils/modelBuilder.js';
 
 const NODE_COLORS = {
-  agent: '#60a5fa',
-  model: '#a78bfa',
-  session: '#e4e4e7',
-  metric: '#2dd4bf',
-  user: '#60a5fa',
-  request: '#f59e0b',
-  response: '#22c55e',
-  tool: '#2dd4bf',
-  surface: '#a1a1aa',
+  agent: 'var(--c-input)',
+  model: 'var(--p-opencode)',
+  session: 'var(--text-1)',
+  metric: 'var(--c-cache)',
+  user: 'var(--c-input)',
+  request: 'var(--c-output)',
+  response: 'var(--c-ok)',
+  tool: 'var(--c-cache)',
+  surface: 'var(--text-2)',
 };
 
 function edgeStrokeWidth(weight = 1, maxWeight = 1) {
@@ -190,7 +190,7 @@ function buildFleetGraph({ sessions, liveStatuses, providerFilter, searchQuery }
       id: `model:${m.id}`,
       col: 1,
       kind: 'model',
-      accent: '#a78bfa',
+      accent: 'var(--p-opencode)',
       isLive: m.isLive,
       x: COL_X[1],
       y: mStartY + idx * (MODEL_H + MODEL_GAP),
@@ -223,7 +223,7 @@ function buildFleetGraph({ sessions, liveStatuses, providerFilter, searchQuery }
       id: nodeId,
       col: 2,
       kind: 'session',
-      accent: isLive ? '#f59e0b' : meta.color,
+      accent: isLive ? 'var(--c-output)' : meta.color,
       isLive,
       clickable: true,
       x: COL_X[2],
@@ -249,7 +249,7 @@ function buildFleetGraph({ sessions, liveStatuses, providerFilter, searchQuery }
     {
       id: 'metric:input',
       kicker: 'CONTEXT / INPUT',
-      accent: '#60a5fa',
+      accent: 'var(--c-input)',
       title: `${formatNum(visInput + visCache)} prompt tokens`,
       badge: `${formatNum(visInput)} fresh`,
       footer: `Across ${visibleSessions.length} shown sessions`,
@@ -258,7 +258,7 @@ function buildFleetGraph({ sessions, liveStatuses, providerFilter, searchQuery }
     {
       id: 'metric:cache',
       kicker: 'CACHE READ',
-      accent: '#2dd4bf',
+      accent: 'var(--c-cache)',
       title: `${formatNum(visCache)} cached tokens`,
       badge: visInput + visCache > 0 ? `${Math.round((visCache / (visInput + visCache)) * 100)}% hit` : '—',
       footer: 'Prompt prefix reuse',
@@ -267,7 +267,7 @@ function buildFleetGraph({ sessions, liveStatuses, providerFilter, searchQuery }
     {
       id: 'metric:output',
       kicker: 'OUTPUT & TOOLS',
-      accent: '#f59e0b',
+      accent: 'var(--c-output)',
       title: `${formatNum(visOutput)} output tokens`,
       badge: `${formatNum(visTools)} tools`,
       footer: 'Generated reasoning + replies',
@@ -276,7 +276,7 @@ function buildFleetGraph({ sessions, liveStatuses, providerFilter, searchQuery }
     {
       id: 'metric:cost',
       kicker: 'SLICE COST',
-      accent: '#22c55e',
+      accent: 'var(--c-ok)',
       title: formatCost(visCost),
       badge: `${visibleSessions.length} shown`,
       footer: `${filtered.length} total matching`,
@@ -407,7 +407,7 @@ function buildSessionGraph({ slice, liveStatus, searchQuery }) {
       id: `turn:${u.turnIndex}`,
       col: 0,
       kind: 'user',
-      accent: '#60a5fa',
+      accent: 'var(--c-input)',
       clickable: true,
       step: u,
       x: COL_X[0],
@@ -430,7 +430,7 @@ function buildSessionGraph({ slice, liveStatus, searchQuery }) {
       id,
       col: 1,
       kind: isFinal ? 'response' : 'request',
-      accent: isFinal ? '#22c55e' : '#f59e0b',
+      accent: isFinal ? 'var(--c-ok)' : 'var(--c-output)',
       clickable: true,
       step: r,
       x: COL_X[1],
@@ -464,7 +464,7 @@ function buildSessionGraph({ slice, liveStatus, searchQuery }) {
       id: liveId,
       col: 1,
       kind: 'request',
-      accent: '#f59e0b',
+      accent: 'var(--c-output)',
       isLive: true,
       x: COL_X[1],
       y: rStartY + visibleReqs.length * (REQ_H + REQ_GAP),
@@ -489,7 +489,7 @@ function buildSessionGraph({ slice, liveStatus, searchQuery }) {
       id: tid,
       col: 2,
       kind: 'tool',
-      accent: isLiveTool ? '#f59e0b' : '#2dd4bf',
+      accent: isLiveTool ? 'var(--c-output)' : 'var(--c-cache)',
       isLive: isLiveTool,
       x: COL_X[2],
       y: tStartY + idx * (TOOL_H + TOOL_GAP),
@@ -523,7 +523,7 @@ function buildSessionGraph({ slice, liveStatus, searchQuery }) {
       id: sid,
       col: 3,
       kind: 'surface',
-      accent: sf.writes > 0 ? '#22c55e' : '#60a5fa',
+      accent: sf.writes > 0 ? 'var(--c-ok)' : 'var(--c-input)',
       clickable: true,
       step: sf.lastStep,
       x: COL_X[3],
@@ -776,11 +776,11 @@ export default function ExecutionGraphView({
                 key={ch.label}
                 x={ch.x}
                 y={28}
-                fill="#71717a"
+                fill="var(--text-3)"
                 fontSize="10.5"
                 fontWeight="600"
                 letterSpacing="0.06em"
-                fontFamily="JetBrains Mono, monospace"
+                fontFamily="var(--font-mono)"
               >
                 {ch.label}
               </text>
@@ -802,12 +802,12 @@ export default function ExecutionGraphView({
               const isLit = !connected || connected.edges.has(idx);
               const strokeW = edgeStrokeWidth(edge.weight, maxWeight);
               const strokeColor = edge.isLive
-                ? '#f59e0b'
+                ? 'var(--c-output)'
                 : connected && isLit
-                  ? '#a1a1aa'
+                  ? 'var(--c-accent)'
                   : edge.subtle
-                    ? '#2a2a34'
-                    : '#3f3f4c';
+                    ? 'var(--graph-edge-subtle)'
+                    : 'var(--graph-edge)';
 
               return (
                 <g key={idx} style={{ opacity: isLit ? 1 : 0.09, transition: 'opacity 0.14s ease' }}>
@@ -818,7 +818,7 @@ export default function ExecutionGraphView({
                     strokeWidth={connected && isLit ? Math.max(strokeW, 2) : strokeW}
                   />
                   {edge.isLive && (
-                    <circle r="3" fill="#f59e0b">
+                    <circle r="3" fill="var(--c-output)">
                       <animateMotion dur="1.6s" repeatCount="indefinite" path={d} />
                     </circle>
                   )}
@@ -830,7 +830,7 @@ export default function ExecutionGraphView({
             {graph.nodes.map((node) => {
               const isLit = !connected || connected.nodes.has(node.id);
               const isFocused = activeHighlightId === node.id;
-              const barColor = node.accent || NODE_COLORS[node.kind] || '#71717a';
+              const barColor = node.accent || NODE_COLORS[node.kind] || 'var(--text-3)';
 
               return (
                 <g
@@ -850,8 +850,8 @@ export default function ExecutionGraphView({
                     width={node.w}
                     height={node.h}
                     rx="6"
-                    fill={isFocused ? '#191920' : '#121216'}
-                    stroke={node.isLive ? '#f59e0b' : isFocused ? '#71717a' : '#26262f'}
+                    fill={isFocused ? 'var(--graph-node-focus)' : 'var(--graph-node-bg)'}
+                    stroke={node.isLive ? 'var(--c-output)' : isFocused ? 'var(--c-accent)' : 'var(--border-strong)'}
                     strokeWidth={isFocused || node.isLive ? '1.5' : '1.1'}
                   />
                   <rect width="3" height={node.h} rx="1.5" fill={barColor} />
@@ -864,8 +864,8 @@ export default function ExecutionGraphView({
                         display: 'flex',
                         flexDirection: 'column',
                         justifyContent: 'space-between',
-                        color: '#f4f4f5',
-                        fontFamily: 'Inter, sans-serif',
+                        color: 'var(--text-1)',
+                        fontFamily: 'var(--font-sans)',
                         overflow: 'hidden',
                       }}
                     >
@@ -882,8 +882,8 @@ export default function ExecutionGraphView({
                             fontSize: 9.5,
                             fontWeight: 600,
                             letterSpacing: '0.05em',
-                            color: node.isLive ? '#f59e0b' : barColor,
-                            fontFamily: 'JetBrains Mono, monospace',
+                            color: node.isLive ? 'var(--c-output)' : barColor,
+                            fontFamily: 'var(--font-mono)',
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
@@ -894,8 +894,8 @@ export default function ExecutionGraphView({
                         <span
                           style={{
                             fontSize: 9.5,
-                            color: '#71717a',
-                            fontFamily: 'JetBrains Mono, monospace',
+                            color: 'var(--text-3)',
+                            fontFamily: 'var(--font-mono)',
                             whiteSpace: 'nowrap',
                             flexShrink: 0,
                           }}
@@ -909,7 +909,7 @@ export default function ExecutionGraphView({
                           fontSize: 11.5,
                           fontWeight: 500,
                           lineHeight: 1.3,
-                          color: '#e4e4e7',
+                          color: 'var(--text-1)',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -921,8 +921,8 @@ export default function ExecutionGraphView({
                       <div
                         style={{
                           fontSize: 10,
-                          color: '#71717a',
-                          fontFamily: 'JetBrains Mono, monospace',
+                          color: 'var(--text-3)',
+                          fontFamily: 'var(--font-mono)',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -942,7 +942,7 @@ export default function ExecutionGraphView({
       {/* Compact Floating Bottom Legend */}
       <div className="graph-hud-bottom mono">
         <span>{graph.nodes.length} nodes · {graph.edges.length} edges</span>
-        <span style={{ color: '#464652' }}>|</span>
+        <span style={{ color: 'var(--border-strong)' }}>|</span>
         <span>
           {graphMode === 'fleet'
             ? 'Hover any node to trace path · Click session to drill in · Click agent to filter'
@@ -950,7 +950,7 @@ export default function ExecutionGraphView({
         </span>
         {memoryMb && (
           <>
-            <span style={{ color: '#464652' }}>|</span>
+            <span style={{ color: 'var(--border-strong)' }}>|</span>
             <span>{memoryMb.rss} MB RAM</span>
           </>
         )}

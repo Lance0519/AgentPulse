@@ -39,7 +39,8 @@
 - **Multi-Agent Out of the Box**: Auto-discovers **Antigravity**, **Claude Code**, **OpenAI Codex**, **OpenCode**, **Hermes**, plus any custom agent via HTTP `/api/ingest`.
 - **Sub-Second Live Updates**: Combines native OS `fs.watch` watchers, live SQLite `-wal` tracking, and non-blocking lifecycle hooks over Server-Sent Events (SSE).
 - **Engineered for Low RAM**: O(1) streaming ring-buffer parser + 3-session LRU cache keeps memory around **`85–102 MB` RSS** even across `150+` indexed sessions and `25 MB+` (`7,800+` request) histories.
-- **Native Windows App (`1.24 MB` `.exe`)**: Built on **.NET 10 + Microsoft Edge WebView2** (zero Electron/Chromium bloat) with dark title bar, `Ctrl+Alt+P` global summon hotkey, system tray controls, Win32 Job Object process cleanup, and unfocused finish/error/anomaly notifications.
+- **Custom Theme Studio**: Ships with 6 built-in light &amp; dark presets (Zinc Dark, Daylight, Tokyo Night, Catppuccin Mocha, Nord, Warm Paper), a non-blocking live custom theme editor with JSON import/export, synced across desktop &amp; browser via `~/.agent-pulse/themes.json`.
+- **Native Windows App (`1.25 MB` `.exe`)**: Built on **.NET 10 + Microsoft Edge WebView2** (zero Electron/Chromium bloat) with theme-synced Windows title bar &amp; splash screen, `Ctrl+Alt+P` global summon hotkey, clean exit on close (optional tray toggle), Win32 Job Object process cleanup, and unfocused finish/error/anomaly notifications.
 
 ---
 
@@ -175,7 +176,7 @@ flowchart LR
 | Control | Action |
 | :--- | :--- |
 | **`Ctrl + Alt + P`** | Summon or hide Agent Pulse globally from any window |
-| **Window Close (`X`)** | Minimizes quietly to System Tray *(toggleable in tray menu)* |
+| **Window Close (`X`)** | Exits cleanly and stops the local engine *(optional "Close to Tray" toggle in tray menu)* |
 | **Double-click Tray Icon** *(or re-run `.exe`)* | Restores and brings existing window to the front |
 | **Start with Windows** | Optional 1-click toggle in tray menu *(OFF by default)* |
 | **Smart Notifications** | Alerts on turn finish, tool error, or loop/cache drop **only when unfocused** |

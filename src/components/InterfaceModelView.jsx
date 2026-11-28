@@ -43,7 +43,7 @@ export default function InterfaceModelView({
 
   if (!slice) {
     return (
-      <div className="view-scroll" style={{ color: '#71717a' }}>
+      <div className="view-scroll" style={{ color: 'var(--text-3)' }}>
         Select a session on the left to inspect its live execution trace and application model.
       </div>
     );
@@ -77,7 +77,7 @@ export default function InterfaceModelView({
             );
           })}
         </div>
-        <div className="mono" style={{ fontSize: 11, color: isInFlight ? '#f59e0b' : '#71717a' }}>
+        <div className="mono" style={{ fontSize: 11, color: isInFlight ? 'var(--c-output)' : 'var(--text-3)' }}>
           {isInFlight
             ? `${liveStatus.detail || 'Action in flight'} · ${(elapsedMs / 1000).toFixed(1)}s`
             : focusedRequest
@@ -112,7 +112,7 @@ export default function InterfaceModelView({
             )}
 
             {visibleSteps.length === 0 ? (
-              <div style={{ color: '#71717a', fontSize: 12, padding: 12 }}>No steps recorded yet.</div>
+              <div style={{ color: 'var(--text-3)', fontSize: 12, padding: 12 }}>No steps recorded yet.</div>
             ) : (
               [...visibleSteps].reverse().map((st) => {
                 const isUser = st.type === 'USER_INPUT';
@@ -129,12 +129,12 @@ export default function InterfaceModelView({
                         className="mono"
                         style={{
                           fontWeight: 600,
-                          color: isUser ? '#60a5fa' : '#f4f4f5',
+                          color: isUser ? 'var(--c-input)' : 'var(--text-1)',
                         }}
                       >
                         {isUser ? `USER · Turn ${st.turnIndex}` : `REQ #${st.requestIndex} · ${st.phase}`}
                       </span>
-                      <span className="mono" style={{ color: '#71717a', fontSize: 10.5 }}>
+                      <span className="mono" style={{ color: 'var(--text-3)', fontSize: 10.5 }}>
                         {isUser ? `step ${st.stepIndex}` : formatDuration(st.latencyMs)}
                       </span>
                     </div>
@@ -152,11 +152,11 @@ export default function InterfaceModelView({
                     {!isUser && (
                       <div className="trace-item-foot mono">
                         <span>
-                          <span style={{ color: '#60a5fa' }}>{formatNum(st.inputTokens)}</span>
+                          <span style={{ color: 'var(--c-input)' }}>{formatNum(st.inputTokens)}</span>
                           {' / '}
-                          <span style={{ color: '#2dd4bf' }}>{formatNum(st.cacheReadTokens)}c</span>
+                          <span style={{ color: 'var(--c-cache)' }}>{formatNum(st.cacheReadTokens)}c</span>
                           {' → '}
-                          <span style={{ color: '#f59e0b' }}>{formatNum(st.outputTokens)}</span>
+                          <span style={{ color: 'var(--c-output)' }}>{formatNum(st.outputTokens)}</span>
                         </span>
                         <span>
                           {st.toolCalls?.length ? `${st.toolCalls.length} tools` : st.hasResponse ? 'output' : '—'}
@@ -197,7 +197,7 @@ export default function InterfaceModelView({
                   <div className="section-head">
                     <span>Model Reasoning</span>
                     {focusedRequest && (
-                      <span className="mono" style={{ fontWeight: 500, color: '#a1a1aa' }}>
+                      <span className="mono" style={{ fontWeight: 500, color: 'var(--text-2)' }}>
                         {formatNum(focusedRequest.inputTokens)} in · {Math.round(focusedRequest.cacheHitRate * 100)}% cache · {formatNum(focusedRequest.outputTokens)} out
                       </span>
                     )}
@@ -206,20 +206,20 @@ export default function InterfaceModelView({
                     {isInFlight && selectedStepIdx === null && (
                       <div
                         className="thought-block"
-                        style={{ borderColor: '#3f3622', background: '#14120c', marginBottom: 10 }}
+                        style={{ borderColor: 'var(--warn-border)', background: 'var(--warn-bg)', marginBottom: 10 }}
                       >
-                        <div className="thought-prefix mono" style={{ color: '#f59e0b', display: 'flex', justifyContent: 'space-between' }}>
+                        <div className="thought-prefix mono" style={{ color: 'var(--warn-text)', display: 'flex', justifyContent: 'space-between' }}>
                           <span>LIVE IN-FLIGHT · {liveStatus.state.toUpperCase()}</span>
                           <span>{(elapsedMs / 1000).toFixed(1)}s</span>
                         </div>
-                        <p className="thought-copy" style={{ color: '#d4d4d8' }}>
+                        <p className="thought-copy" style={{ color: 'var(--text-1)' }}>
                           {liveStatus.detail || 'Processing active model turn...'}
                         </p>
                       </div>
                     )}
 
                     {!focusedRequest ? (
-                      <div style={{ color: '#71717a', fontSize: 12 }}>No model invocation selected.</div>
+                      <div style={{ color: 'var(--text-3)', fontSize: 12 }}>No model invocation selected.</div>
                     ) : focusedRequest.thoughtSegments && focusedRequest.thoughtSegments.length > 0 ? (
                       focusedRequest.thoughtSegments.map((seg) => (
                         <div key={seg.id} className="thought-block">
@@ -228,7 +228,7 @@ export default function InterfaceModelView({
                         </div>
                       ))
                     ) : (
-                      <div style={{ color: '#71717a', fontSize: 12 }}>
+                      <div style={{ color: 'var(--text-3)', fontSize: 12 }}>
                         No explicit reasoning trace emitted on Request #{focusedRequest.requestIndex}.
                       </div>
                     )}
@@ -253,7 +253,7 @@ export default function InterfaceModelView({
                             <span className="tag mono">{tc.name}</span>
                             <span className="surface-path">{tc.target?.label || tc.name}</span>
                           </div>
-                          <ChevronRight size={13} color="#71717a" />
+                          <ChevronRight size={13} color="var(--text-3)" />
                         </div>
                       ))}
                     </div>
@@ -297,7 +297,7 @@ export default function InterfaceModelView({
                           <span className="mono">{zone.items.length}</span>
                         </div>
                         {zone.items.length === 0 ? (
-                          <div style={{ fontSize: 11, color: '#52525b', padding: '4px 6px' }}>None</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-4)', padding: '4px 6px' }}>None</div>
                         ) : (
                           zone.items.slice(0, 10).map((item) => {
                             const targetStep = slice.steps.find((s) => s.stepIndex === item.lastStepIndex);
@@ -311,12 +311,12 @@ export default function InterfaceModelView({
                                 <span className="surface-path">{item.label}</span>
                                 <span style={{ display: 'inline-flex', gap: 4, flexShrink: 0 }}>
                                   {item.writes > 0 && (
-                                    <span className="rw-badge" style={{ color: '#22c55e' }}>
+                                    <span className="rw-badge" style={{ color: 'var(--c-ok)' }}>
                                       W{item.writes}
                                     </span>
                                   )}
                                   {item.reads > 0 && (
-                                    <span className="rw-badge" style={{ color: '#60a5fa' }}>
+                                    <span className="rw-badge" style={{ color: 'var(--c-input)' }}>
                                       R{item.reads}
                                     </span>
                                   )}

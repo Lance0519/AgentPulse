@@ -4,10 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Agent Pulse — Multi-Agent Trace & Usage Console</title>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('agent-pulse:theme-boot-v1');
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          var root = document.documentElement;
+          if (data && data.mode) {
+            root.dataset.themeMode = data.mode;
+            root.style.colorScheme = data.mode === 'light' ? 'light' : 'dark';
+          }
+          if (data && data.vars) {
+            var keys = Object.keys(data.vars);
+            for (var i = 0; i < keys.length; i++) {
+              root.style.setProperty(keys[i], data.vars[keys[i]]);
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
   </head>

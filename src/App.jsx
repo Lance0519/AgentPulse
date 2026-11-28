@@ -11,6 +11,7 @@ import {
   Plug,
   Radio,
   Eye,
+  Palette,
 } from 'lucide-react';
 import FocusView from './components/FocusView.jsx';
 import InterfaceModelView from './components/InterfaceModelView.jsx';
@@ -18,6 +19,14 @@ import ExecutionGraphView from './components/ExecutionGraphView.jsx';
 import UsageAnalyticsView from './components/UsageAnalyticsView.jsx';
 import HookStreamView from './components/HookStreamView.jsx';
 import StepInspector from './components/StepInspector.jsx';
+import ThemeDrawer from './components/ThemeDrawer.jsx';
+import {
+  applyThemeToDocument,
+  findThemeById,
+  loadLocalThemeStore,
+  saveLocalThemeStore,
+  sanitizeTheme,
+} from './utils/themes.js';
 import {
   computeSliceState,
   formatNum,
@@ -45,6 +54,92 @@ export default function App() {
   const [memoryMb, setMemoryMb] = useState(null);
   const [liveStatuses, setLiveStatuses] = useState({});
   const [inspectedStep, setInspectedStep] = useState(null);
+
+  // Theme state (instant localStorage boot + synced with ~/.agent-pulse/themes.json)
+  const [themeStore, setThemeStore] = useState(() => loadLocalThemeStore());
+  const [previewTheme, setPreviewTheme] = useState(null);
+  const [themeDrawerOpen, setThemeDrawerOpen] = useState(false);
+
+  const activeTheme = useMemo(
+    () => findThemeById(themeStore.activeThemeId, themeStore.customThemes),
+    [themeStore.activeThemeId, themeStore.customThemes]
+  );
+
+  const displayedTheme = previewTheme || activeTheme;
+
+  useEffect(() => {
+    applyThemeToDocument(displayedTheme, { persistBootCache: !previewTheme });
+  }, [displayedTheme, previewTheme]);
+
+  const persistThemeStore = useCallback(async (nextStore) => {
+    setThemeStore(nextStore);
+    saveLocalThemeStore(nextStore);
+    try {
+      await fetch('/api/themes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextStore),
+      });
+    } catch {}
+  }, []);
+
+  // Load authoritative theme library from local server on boot
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/themes')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || typeof data !== 'object') return;
+        const clean = {
+          activeThemeId: typeof data.activeThemeId === 'string' ? data.activeThemeId : 'zinc-dark',
+          customThemes: Array.isArray(data.customThemes)
+            ? data.customThemes.map((t) => sanitizeTheme({ ...t, builtIn: false })).filter(Boolean)
+            : [],
+        };
+        setThemeStore(clean);
+        saveLocalThemeStore(clean);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSelectTheme = useCallback(
+    (themeId) => {
+      setPreviewTheme(null);
+      persistThemeStore({ ...themeStore, activeThemeId: themeId });
+    },
+    [themeStore, persistThemeStore]
+  );
+
+  const handleSaveCustomTheme = useCallback(
+    (themeObj) => {
+      const clean = sanitizeTheme({ ...themeObj, builtIn: false }, themeObj.id);
+      if (!clean) return;
+      const exists = themeStore.customThemes.some((t) => t.id === clean.id);
+      const nextCustom = exists
+        ? themeStore.customThemes.map((t) => (t.id === clean.id ? clean : t))
+        : [...themeStore.customThemes, clean];
+      persistThemeStore({
+        activeThemeId: clean.id,
+        customThemes: nextCustom,
+      });
+    },
+    [themeStore, persistThemeStore]
+  );
+
+  const handleDeleteCustomTheme = useCallback(
+    (themeId) => {
+      const nextCustom = themeStore.customThemes.filter((t) => t.id !== themeId);
+      const nextActive = themeStore.activeThemeId === themeId ? 'zinc-dark' : themeStore.activeThemeId;
+      persistThemeStore({
+        activeThemeId: nextActive,
+        customThemes: nextCustom,
+      });
+    },
+    [themeStore, persistThemeStore]
+  );
 
   const [autoFollowActive, setAutoFollowActive] = useState(true);
   const autoFollowRef = useRef(true);
@@ -185,6 +280,22 @@ export default function App() {
           sessionId !== 'unknown'
         ) {
           setSelectedId((prev) => (prev === sessionId ? prev : sessionId));
+        }
+      } catch {}
+    });
+
+    es.addEventListener('themes_updated', (e) => {
+      try {
+        const d = JSON.parse(e.data);
+        if (d && typeof d === 'object') {
+          const clean = {
+            activeThemeId: typeof d.activeThemeId === 'string' ? d.activeThemeId : 'zinc-dark',
+            customThemes: Array.isArray(d.customThemes)
+              ? d.customThemes.map((t) => sanitizeTheme({ ...t, builtIn: false })).filter(Boolean)
+              : [],
+          };
+          setThemeStore(clean);
+          saveLocalThemeStore(clean);
         }
       } catch {}
     });
@@ -376,7 +487,7 @@ export default function App() {
             onClick={() => setAutoFollowActive((v) => !v)}
             title="Automatically switch to whichever agent or session is actively running"
           >
-            <Radio size={12} color={autoFollowActive ? '#22c55e' : '#71717a'} />
+            <Radio size={12} color={autoFollowActive ? 'var(--c-ok)' : 'var(--text-3)'} />
             Auto-Follow
           </button>
           <div className="status-indicator mono">
@@ -393,6 +504,18 @@ export default function App() {
               </button>
             </>
           )}
+          <button
+            className={`btn ${themeDrawerOpen ? 'btn-toggle-on' : 'btn-ghost'}`}
+            onClick={() => setThemeDrawerOpen((v) => !v)}
+            title={`Theme: ${activeTheme.name}`}
+            aria-label="Open theme settings"
+          >
+            <span
+              className="theme-btn-swatch"
+              style={{ background: displayedTheme.colors.accent }}
+            />
+            <Palette size={13} />
+          </button>
         </div>
       </header>
 
@@ -466,7 +589,7 @@ export default function App() {
 
               <div className="session-list">
                 {filteredSessions.length === 0 ? (
-                  <div style={{ padding: 14, fontSize: 12, color: '#71717a' }}>
+                  <div style={{ padding: 14, fontSize: 12, color: 'var(--text-3)' }}>
                     No matching sessions. Run an agent or click <strong>Demo Stream</strong>.
                   </div>
                 ) : (
@@ -487,9 +610,9 @@ export default function App() {
                             <span className="dot" style={{ background: meta.color }} />
                             {s.providerLabel}
                             {isSessionBusy ? (
-                              <span className="mono" style={{ color: '#f59e0b', fontSize: 9.5 }}>RUN</span>
+                              <span className="mono" style={{ color: 'var(--c-output)', fontSize: 9.5 }}>RUN</span>
                             ) : activeNow && !s.isSimulation ? (
-                              <span className="mono" style={{ color: '#22c55e', fontSize: 9.5 }}>●</span>
+                              <span className="mono" style={{ color: 'var(--c-ok)', fontSize: 9.5 }}>●</span>
                             ) : null}
                           </span>
                           <span className="mono">{formatRelativeTime(s.lastActiveMs)}</span>
@@ -521,7 +644,7 @@ export default function App() {
 
                 <div className="metric-cell">
                   <div className="metric-k">Context Peak</div>
-                  <div className="metric-v mono" style={{ color: '#60a5fa' }}>
+                  <div className="metric-v mono" style={{ color: 'var(--c-input)' }}>
                     {formatNum(slice?.usage.latestContextSize)}
                   </div>
                   <div className="metric-s mono">{formatNum(slice?.usage.totalInputTokens)} fresh in</div>
@@ -529,7 +652,7 @@ export default function App() {
 
                 <div className="metric-cell">
                   <div className="metric-k">Cache Hit</div>
-                  <div className="metric-v mono" style={{ color: '#2dd4bf' }}>
+                  <div className="metric-v mono" style={{ color: 'var(--c-cache)' }}>
                     {slice?.usage.cacheHitRate !== null && slice?.usage.cacheHitRate !== undefined
                       ? `${Math.round(slice.usage.cacheHitRate * 100)}%`
                       : '—'}
@@ -543,7 +666,7 @@ export default function App() {
 
                 <div className="metric-cell">
                   <div className="metric-k">Output Tokens</div>
-                  <div className="metric-v mono" style={{ color: '#f59e0b' }}>
+                  <div className="metric-v mono" style={{ color: 'var(--c-output)' }}>
                     {formatNum(slice?.usage.totalOutputTokens)}
                   </div>
                   <div className="metric-s mono">{formatNum(slice?.usage.totalTokens)} total</div>
@@ -606,19 +729,19 @@ export default function App() {
                 title="Click to jump to this live action"
               >
                 <span className={`dot ${isBusy ? 'busy' : 'ok'}`} />
-                <span style={{ color: latestActMeta?.color || '#a1a1aa', fontWeight: 600, flexShrink: 0 }}>
+                <span style={{ color: latestActMeta?.color || 'var(--text-2)', fontWeight: 600, flexShrink: 0 }}>
                   [{latestActivity.providerLabel}]
                 </span>
                 <span className="ticker-label">{latestActivity.label}</span>
                 {latestActivity.detail && <span className="ticker-detail">— {latestActivity.detail}</span>}
               </div>
             ) : (
-              <div className="ticker-main" style={{ color: '#71717a', cursor: 'default' }}>
+              <div className="ticker-main" style={{ color: 'var(--text-3)', cursor: 'default' }}>
                 <span className={`dot ${sseConnected ? 'ok' : 'err'}`} />
                 <span>Watching all local agents via OS fs.watch + live hooks...</span>
               </div>
             )}
-            <span style={{ color: '#52525b', flexShrink: 0 }}>
+            <span style={{ color: 'var(--text-4)', flexShrink: 0 }}>
               {latestActivity ? `${formatRelativeTime(latestActivity.atMs)} · ${activityFeed.length} events` : 'SSE ready'}
               {memoryMb ? ` · ${memoryMb.rss} MB RAM` : ''}
             </span>
@@ -645,7 +768,7 @@ export default function App() {
               {isPlaying ? 'Pause' : 'Replay'}
             </button>
 
-            <span className="mono" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>
+            <span className="mono" style={{ fontSize: 11, color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
               step {followLive ? totalSteps : cursorStep} / {totalSteps}
             </span>
 
@@ -682,6 +805,21 @@ export default function App() {
       )}
 
       <StepInspector step={inspectedStep} onClose={() => setInspectedStep(null)} />
+
+      <ThemeDrawer
+        isOpen={themeDrawerOpen}
+        onClose={() => {
+          setPreviewTheme(null);
+          setThemeDrawerOpen(false);
+        }}
+        activeTheme={activeTheme}
+        customThemes={themeStore.customThemes}
+        onSelectTheme={handleSelectTheme}
+        onPreviewTheme={setPreviewTheme}
+        onSaveCustomTheme={handleSaveCustomTheme}
+        onDeleteCustomTheme={handleDeleteCustomTheme}
+        onImportTheme={handleSaveCustomTheme}
+      />
     </div>
   );
 }

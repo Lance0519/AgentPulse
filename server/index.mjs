@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSessionModel } from './parser.mjs';
@@ -10,6 +11,39 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
+const THEMES_DIR = path.join(os.homedir(), '.agent-pulse');
+const THEMES_FILE = path.join(THEMES_DIR, 'themes.json');
+
+function loadThemeStore() {
+  try {
+    if (fs.existsSync(THEMES_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(THEMES_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') {
+        return {
+          activeThemeId: typeof parsed.activeThemeId === 'string' ? parsed.activeThemeId : 'zinc-dark',
+          customThemes: Array.isArray(parsed.customThemes) ? parsed.customThemes.slice(0, 50) : [],
+        };
+      }
+    }
+  } catch {}
+  return { activeThemeId: 'zinc-dark', customThemes: [] };
+}
+
+function saveThemeStore(payload) {
+  const safe = {
+    activeThemeId: typeof payload?.activeThemeId === 'string' && payload.activeThemeId.trim()
+      ? payload.activeThemeId.trim().slice(0, 80)
+      : 'zinc-dark',
+    customThemes: Array.isArray(payload?.customThemes)
+      ? payload.customThemes.filter((t) => t && typeof t === 'object' && typeof t.id === 'string').slice(0, 50)
+      : [],
+  };
+  fs.mkdirSync(THEMES_DIR, { recursive: true });
+  const tmpFile = `${THEMES_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(safe, null, 2) + '\n', 'utf8');
+  fs.renameSync(tmpFile, THEMES_FILE);
+  return safe;
+}
 
 // Low-RAM Two-Tier Cache:
 // 1. summaryCache: ~1 KB metadata per session (all 155+ sessions fit in < 250 KB!)
@@ -703,6 +737,23 @@ export async function startServer({ port = Number(process.env.PORT || 4310), hos
       const body = await readBody(req);
       const simId = startLiveSimulation(body.provider || 'claude');
       sendJson(res, 200, { ok: true, sessionId: simId });
+      return;
+    }
+
+    if (pathname === '/api/themes' && req.method === 'GET') {
+      sendJson(res, 200, loadThemeStore());
+      return;
+    }
+
+    if (pathname === '/api/themes' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const saved = saveThemeStore(body);
+        broadcast('themes_updated', saved);
+        sendJson(res, 200, { ok: true, ...saved });
+      } catch (err) {
+        sendJson(res, 500, { ok: false, error: err?.message || 'Failed to save themes' });
+      }
       return;
     }
 

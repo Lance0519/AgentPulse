@@ -11,13 +11,21 @@ namespace AgentPulse;
 
 internal sealed class AppSettings
 {
+    private const int CurrentSettingsVersion = 2;
+
+    public int SettingsVersion { get; set; } = 0;
     public int X { get; set; } = -1;
     public int Y { get; set; } = -1;
     public int Width { get; set; } = 1280;
     public int Height { get; set; } = 820;
     public bool Maximized { get; set; } = false;
-    public bool MinimizeToTrayOnClose { get; set; } = true;
+    public bool MinimizeToTrayOnClose { get; set; } = false;
     public bool MuteNotifications { get; set; } = false;
+    public string ThemeMode { get; set; } = "dark";
+    public string ThemeBgHex { get; set; } = "#09090b";
+    public string ThemeCaptionHex { get; set; } = "#0f0f12";
+    public string ThemeTextHex { get; set; } = "#f4f4f5";
+    public string ThemeMutedTextHex { get; set; } = "#a1a1aa";
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -33,11 +41,21 @@ internal sealed class AppSettings
             {
                 var json = File.ReadAllText(SettingsPath);
                 var parsed = JsonSerializer.Deserialize<AppSettings>(json);
-                if (parsed != null) return parsed;
+                if (parsed != null)
+                {
+                    // Migrate v1 settings (which defaulted MinimizeToTrayOnClose to true and auto-saved it)
+                    if (parsed.SettingsVersion < CurrentSettingsVersion)
+                    {
+                        parsed.MinimizeToTrayOnClose = false;
+                        parsed.SettingsVersion = CurrentSettingsVersion;
+                        parsed.Save();
+                    }
+                    return parsed;
+                }
             }
         }
         catch { }
-        return new AppSettings();
+        return new AppSettings { SettingsVersion = CurrentSettingsVersion };
     }
 
     public void Save()
@@ -206,6 +224,8 @@ internal sealed class MainForm : Form
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_NOREPEAT = 0x4000;
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    private const int DWMWA_CAPTION_COLOR = 35;
+    private const int DWMWA_TEXT_COLOR = 36;
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
@@ -234,6 +254,7 @@ internal sealed class MainForm : Form
     private bool _ownsServerProcess;
     private bool _reallyExiting;
     private bool _trayHintShown;
+    private bool _showListenerStarted;
 
     public MainForm()
     {
@@ -244,8 +265,11 @@ internal sealed class MainForm : Form
         Width = Math.Clamp(_settings.Width, 880, 3200);
         Height = Math.Clamp(_settings.Height, 580, 2000);
         ApplyRestoredPosition();
-        BackColor = Color.FromArgb(17, 17, 20);
-        ForeColor = Color.FromArgb(228, 228, 231);
+        var initBg = ParseHexColor(_settings.ThemeBgHex, Color.FromArgb(17, 17, 20));
+        var initText = ParseHexColor(_settings.ThemeTextHex, Color.FromArgb(228, 228, 231));
+        var initMuted = ParseHexColor(_settings.ThemeMutedTextHex, Color.FromArgb(158, 158, 169));
+        BackColor = initBg;
+        ForeColor = initText;
 
         try
         {
@@ -259,8 +283,8 @@ internal sealed class MainForm : Form
             Text = "Starting Agent Pulse...",
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
-            ForeColor = Color.FromArgb(158, 158, 169),
-            BackColor = Color.FromArgb(17, 17, 20),
+            ForeColor = initMuted,
+            BackColor = initBg,
             Font = new Font("Segoe UI", 11f, FontStyle.Regular)
         };
         Controls.Add(_splashLabel);
@@ -268,7 +292,7 @@ internal sealed class MainForm : Form
         _webView = new WebView2
         {
             Dock = DockStyle.Fill,
-            DefaultBackgroundColor = Color.FromArgb(17, 17, 20),
+            DefaultBackgroundColor = initBg,
             Visible = false
         };
         Controls.Add(_webView);
@@ -315,7 +339,7 @@ internal sealed class MainForm : Form
         trayMenu.Items.Add("Install Global Hooks (Antigravity + Claude)", null, (_, _) => RunCliSubcommand("install-hooks"));
         trayMenu.Items.Add("Restart Telemetry Engine", null, async (_, _) => await RestartEngineAsync());
         trayMenu.Items.Add(new ToolStripSeparator());
-        trayMenu.Items.Add("Quit Agent Pulse", null, (_, _) => QuitApp());
+        trayMenu.Items.Add("Quit Agent Pulse", null, (_, _) => BeginInvoke(QuitApp));
 
         _trayIcon = new NotifyIcon
         {
@@ -329,9 +353,13 @@ internal sealed class MainForm : Form
 
         HandleCreated += (_, _) =>
         {
-            ApplyDarkTitleBar();
+            ApplyWindowTheme();
             RegisterHotKey(Handle, HOTKEY_ID, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, (uint)Keys.P);
-            _ = Task.Run(() => ListenForShowSignal(_alertCts.Token));
+            if (!_showListenerStarted)
+            {
+                _showListenerStarted = true;
+                _ = Task.Run(() => ListenForShowSignal(_alertCts.Token));
+            }
         };
         Shown += async (_, _) => await InitializeAsync();
         ResizeEnd += (_, _) => PersistWindowBounds();
@@ -426,12 +454,90 @@ internal sealed class MainForm : Form
         catch { }
     }
 
-    private void ApplyDarkTitleBar()
+    private static Color ParseHexColor(string? hex, Color fallback)
     {
+        if (string.IsNullOrWhiteSpace(hex)) return fallback;
+        var clean = hex.Trim().TrimStart('#');
+        if (clean.Length == 6 &&
+            byte.TryParse(clean.Substring(0, 2), System.Globalization.NumberStyles.HexNumber, null, out byte r) &&
+            byte.TryParse(clean.Substring(2, 2), System.Globalization.NumberStyles.HexNumber, null, out byte g) &&
+            byte.TryParse(clean.Substring(4, 2), System.Globalization.NumberStyles.HexNumber, null, out byte b))
+        {
+            return Color.FromArgb(255, r, g, b);
+        }
+        return fallback;
+    }
+
+    private static int ToColorRef(Color c) => (c.B << 16) | (c.G << 8) | c.R;
+
+    private void ApplyWindowTheme()
+    {
+        var isLight = string.Equals(_settings.ThemeMode, "light", StringComparison.OrdinalIgnoreCase);
+        var bgColor = ParseHexColor(_settings.ThemeBgHex, isLight ? Color.FromArgb(244, 246, 249) : Color.FromArgb(17, 17, 20));
+        var captionColor = ParseHexColor(_settings.ThemeCaptionHex, bgColor);
+        var textColor = ParseHexColor(_settings.ThemeTextHex, isLight ? Color.FromArgb(15, 23, 42) : Color.FromArgb(244, 244, 245));
+        var mutedColor = ParseHexColor(_settings.ThemeMutedTextHex, isLight ? Color.FromArgb(100, 116, 139) : Color.FromArgb(158, 158, 169));
+
         try
         {
-            int dark = 1;
+            BackColor = bgColor;
+            ForeColor = textColor;
+            if (!_splashLabel.IsDisposed)
+            {
+                _splashLabel.BackColor = bgColor;
+                _splashLabel.ForeColor = mutedColor;
+            }
+            if (!_webView.IsDisposed)
+            {
+                _webView.DefaultBackgroundColor = bgColor;
+            }
+        }
+        catch { }
+
+        if (!IsHandleCreated) return;
+        try
+        {
+            int dark = isLight ? 0 : 1;
             DwmSetWindowAttribute(Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+
+            int captionRef = ToColorRef(captionColor);
+            DwmSetWindowAttribute(Handle, DWMWA_CAPTION_COLOR, ref captionRef, sizeof(int));
+
+            int textRef = ToColorRef(textColor);
+            DwmSetWindowAttribute(Handle, DWMWA_TEXT_COLOR, ref textRef, sizeof(int));
+        }
+        catch { }
+    }
+
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (_reallyExiting || IsDisposed) return;
+        try
+        {
+            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("type", out var t) || t.GetString() != "theme_changed") return;
+
+            var mode = root.TryGetProperty("mode", out var m) ? m.GetString() : "dark";
+            var bg = root.TryGetProperty("bg", out var b) ? b.GetString() : null;
+            var captionBg = root.TryGetProperty("captionBg", out var cb) ? cb.GetString() : bg;
+            var text = root.TryGetProperty("text", out var tx) ? tx.GetString() : null;
+            var mutedText = root.TryGetProperty("mutedText", out var mt) ? mt.GetString() : null;
+
+            bool changed =
+                _settings.ThemeMode != (mode ?? "dark") ||
+                (!string.IsNullOrWhiteSpace(bg) && _settings.ThemeBgHex != bg) ||
+                (!string.IsNullOrWhiteSpace(captionBg) && _settings.ThemeCaptionHex != captionBg) ||
+                (!string.IsNullOrWhiteSpace(text) && _settings.ThemeTextHex != text);
+
+            _settings.ThemeMode = mode == "light" ? "light" : "dark";
+            if (!string.IsNullOrWhiteSpace(bg)) _settings.ThemeBgHex = bg;
+            if (!string.IsNullOrWhiteSpace(captionBg)) _settings.ThemeCaptionHex = captionBg;
+            if (!string.IsNullOrWhiteSpace(text)) _settings.ThemeTextHex = text;
+            if (!string.IsNullOrWhiteSpace(mutedText)) _settings.ThemeMutedTextHex = mutedText;
+
+            ApplyWindowTheme();
+            if (changed) _settings.Save();
         }
         catch { }
     }
@@ -454,12 +560,12 @@ internal sealed class MainForm : Form
         return null;
     }
 
-    private async Task<bool> IsServerHealthyAsync(int timeoutMs = 450)
+    private async Task<bool> IsServerHealthyAsync(int timeoutMs = 450, CancellationToken ct = default)
     {
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(timeoutMs) };
-            using var res = await http.GetAsync(HealthUrl);
+            using var res = await http.GetAsync(HealthUrl, ct);
             return res.IsSuccessStatusCode;
         }
         catch
@@ -477,6 +583,8 @@ internal sealed class MainForm : Form
 
     private bool StartLocalServer()
     {
+        if (_reallyExiting || IsDisposed) return false;
+
         var appRoot = ResolveAppRoot();
         if (appRoot == null)
         {
@@ -499,46 +607,61 @@ internal sealed class MainForm : Form
 
         try
         {
-            _serverProcess = Process.Start(psi);
-            _ownsServerProcess = _serverProcess != null;
-            if (_serverProcess != null)
+            var started = Process.Start(psi);
+            if (started == null) return false;
+
+            if (_reallyExiting || IsDisposed)
             {
-                _childJob.Attach(_serverProcess);
+                try { started.Kill(entireProcessTree: true); } catch { }
+                started.Dispose();
+                return false;
             }
-            return _ownsServerProcess;
+
+            _serverProcess = started;
+            _ownsServerProcess = true;
+            _childJob.Attach(_serverProcess);
+            return true;
         }
         catch (Exception ex)
         {
-            _splashLabel.Text = $"Node.js is required to run the telemetry engine.\n{ex.Message}";
+            if (!_reallyExiting && !IsDisposed)
+                _splashLabel.Text = $"Node.js is required to run the telemetry engine.\n{ex.Message}";
             return false;
         }
     }
 
     private async Task InitializeAsync()
     {
+        var ct = _alertCts.Token;
         try
         {
-            if (!await IsServerHealthyAsync())
+            if (!await IsServerHealthyAsync(450, ct))
             {
+                if (_reallyExiting || IsDisposed || ct.IsCancellationRequested) return;
                 _splashLabel.Text = "Starting low-RAM telemetry engine...";
                 if (!StartLocalServer()) return;
 
                 var deadline = DateTime.UtcNow.AddSeconds(12);
-                while (DateTime.UtcNow < deadline)
+                while (DateTime.UtcNow < deadline && !_reallyExiting && !IsDisposed && !ct.IsCancellationRequested)
                 {
-                    if (await IsServerHealthyAsync(400)) break;
-                    await Task.Delay(180);
+                    if (await IsServerHealthyAsync(400, ct)) break;
+                    await Task.Delay(180, ct);
                 }
             }
 
-            if (!await IsServerHealthyAsync(800))
+            if (_reallyExiting || IsDisposed || ct.IsCancellationRequested) return;
+
+            if (!await IsServerHealthyAsync(800, ct))
             {
-                _splashLabel.Text = "Telemetry server did not respond on 127.0.0.1:4310.";
+                if (!_reallyExiting && !IsDisposed)
+                    _splashLabel.Text = "Telemetry server did not respond on 127.0.0.1:4310.";
                 return;
             }
 
+            if (_reallyExiting || IsDisposed || ct.IsCancellationRequested) return;
+
             // Start smart background SSE listener for unfocused native notifications
-            _ = Task.Run(() => ListenForAlertsLoopAsync(_alertCts.Token));
+            _ = Task.Run(() => ListenForAlertsLoopAsync(ct));
 
             var userDataDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -548,24 +671,33 @@ internal sealed class MainForm : Form
             Directory.CreateDirectory(userDataDir);
 
             var env = await CoreWebView2Environment.CreateAsync(null, userDataDir);
+            if (_reallyExiting || IsDisposed || ct.IsCancellationRequested) return;
+
             await _webView.EnsureCoreWebView2Async(env);
+            if (_reallyExiting || IsDisposed || ct.IsCancellationRequested) return;
 
             _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
             _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
             _webView.CoreWebView2.Settings.IsZoomControlEnabled = true;
             _webView.CoreWebView2.Settings.AreDevToolsEnabled = true;
+            _webView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
 
             _webView.NavigationCompleted += (_, _) =>
             {
-                _webView.Visible = true;
-                _splashLabel.Visible = false;
+                if (!_reallyExiting && !IsDisposed)
+                {
+                    _webView.Visible = true;
+                    _splashLabel.Visible = false;
+                }
             };
 
             _webView.CoreWebView2.Navigate(BaseUrl);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _splashLabel.Text = $"WebView2 initialization failed:\n{ex.Message}";
+            if (!_reallyExiting && !IsDisposed)
+                _splashLabel.Text = $"WebView2 initialization failed:\n{ex.Message}";
         }
     }
 
@@ -611,7 +743,7 @@ internal sealed class MainForm : Form
 
     private void HandleAlertJson(string json)
     {
-        if (_settings.MuteNotifications) return;
+        if (_settings.MuteNotifications || _reallyExiting || IsDisposed) return;
         try
         {
             using var doc = JsonDocument.Parse(json);
@@ -620,8 +752,10 @@ internal sealed class MainForm : Form
             var title = root.TryGetProperty("title", out var t) ? t.GetString() : "Agent Pulse";
             var msg = root.TryGetProperty("message", out var m) ? m.GetString() : "";
 
+            if (_reallyExiting || IsDisposed || !IsHandleCreated) return;
             BeginInvoke(() =>
             {
+                if (_reallyExiting || IsDisposed) return;
                 // Smart unfocused rule: only notify when Agent Pulse is hidden, minimized, or not focused
                 bool isFocused = Visible && WindowState != FormWindowState.Minimized && GetForegroundWindow() == Handle;
                 if (isFocused || _settings.MuteNotifications) return;
@@ -663,23 +797,31 @@ internal sealed class MainForm : Form
 
     private async Task RestartEngineAsync()
     {
-        if (!_ownsServerProcess && await IsServerHealthyAsync(350))
+        var ct = _alertCts.Token;
+        try
         {
-            if (_webView.CoreWebView2 != null) _webView.CoreWebView2.Reload();
-            _trayIcon.ShowBalloonTip(2000, "Agent Pulse", "Reloaded view (attached to external server).", ToolTipIcon.Info);
-            return;
-        }
-        StopManagedServer();
-        await Task.Delay(250);
-        if (StartLocalServer())
-        {
-            for (int i = 0; i < 30; i++)
+            if (_reallyExiting || IsDisposed || ct.IsCancellationRequested) return;
+            if (!_ownsServerProcess && await IsServerHealthyAsync(350, ct))
             {
-                if (await IsServerHealthyAsync(350)) break;
-                await Task.Delay(180);
+                if (_reallyExiting || IsDisposed) return;
+                if (_webView.CoreWebView2 != null) _webView.CoreWebView2.Reload();
+                _trayIcon.ShowBalloonTip(2000, "Agent Pulse", "Reloaded view (attached to external server).", ToolTipIcon.Info);
+                return;
             }
-            if (_webView.CoreWebView2 != null) _webView.CoreWebView2.Reload();
+            StopManagedServer();
+            await Task.Delay(250, ct);
+            if (_reallyExiting || IsDisposed || ct.IsCancellationRequested) return;
+            if (StartLocalServer())
+            {
+                for (int i = 0; i < 30 && !_reallyExiting && !IsDisposed && !ct.IsCancellationRequested; i++)
+                {
+                    if (await IsServerHealthyAsync(350, ct)) break;
+                    await Task.Delay(180, ct);
+                }
+                if (!_reallyExiting && !IsDisposed && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload();
+            }
         }
+        catch (OperationCanceledException) { }
     }
 
     private void RestoreWindow()
@@ -697,12 +839,19 @@ internal sealed class MainForm : Form
         var handles = new WaitHandle[] { _showEvent, ct.WaitHandle };
         while (!ct.IsCancellationRequested)
         {
-            int idx = WaitHandle.WaitAny(handles);
-            if (idx == 0 && !IsDisposed && IsHandleCreated)
+            try
             {
-                try { BeginInvoke(RestoreWindow); } catch { }
+                int idx = WaitHandle.WaitAny(handles);
+                if (idx == 0 && !_reallyExiting && !IsDisposed && IsHandleCreated)
+                {
+                    BeginInvoke(RestoreWindow);
+                }
+                else
+                {
+                    break;
+                }
             }
-            else
+            catch
             {
                 break;
             }
@@ -736,17 +885,37 @@ internal sealed class MainForm : Form
         }
     }
 
-    private void QuitApp()
+    private void PerformShutdown()
     {
+        if (_reallyExiting) return;
         _reallyExiting = true;
+
         PersistWindowBounds();
         try { _alertCts.Cancel(); } catch { }
-        try { UnregisterHotKey(Handle, HOTKEY_ID); } catch { }
-        _trayIcon.Visible = false;
-        _trayIcon.Dispose();
+        try { if (IsHandleCreated) UnregisterHotKey(Handle, HOTKEY_ID); } catch { }
+
+        try
+        {
+            _trayIcon.Visible = false;
+            _trayIcon.ContextMenuStrip?.Dispose();
+            _trayIcon.Dispose();
+        }
+        catch { }
+
+        try
+        {
+            if (!_webView.IsDisposed) _webView.Dispose();
+        }
+        catch { }
+
         StopManagedServer();
         _childJob.Dispose();
-        Close();
+    }
+
+    private void QuitApp()
+    {
+        PerformShutdown();
+        if (!IsDisposed) Close();
         Application.Exit();
     }
 
@@ -765,16 +934,24 @@ internal sealed class MainForm : Form
             return;
         }
 
-        if (!_reallyExiting)
+        PerformShutdown();
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        PerformShutdown();
+        base.OnFormClosed(e);
+        Application.Exit();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
         {
-            _reallyExiting = true;
-            PersistWindowBounds();
-            try { _alertCts.Cancel(); } catch { }
-            try { UnregisterHotKey(Handle, HOTKEY_ID); } catch { }
-            _trayIcon.Visible = false;
-            _trayIcon.Dispose();
-            StopManagedServer();
-            _childJob.Dispose();
+            PerformShutdown();
+            try { _showEvent.Dispose(); } catch { }
+            try { _alertCts.Dispose(); } catch { }
         }
+        base.Dispose(disposing);
     }
 }

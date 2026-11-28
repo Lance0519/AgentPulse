@@ -9,7 +9,7 @@ function DiffViewer({ diff }) {
     <div className="diff-block mono">
       <div className="diff-header">
         <span>{diff.path}</span>
-        <span style={{ color: '#71717a', textTransform: 'uppercase', fontSize: 10 }}>{diff.kind}</span>
+        <span style={{ color: 'var(--text-3)', textTransform: 'uppercase', fontSize: 10 }}>{diff.kind}</span>
       </div>
       <div className="diff-lines">
         {lines.map((line, i) => {
@@ -37,7 +37,7 @@ export default function StepInspector({ step, onClose }) {
     <div className="inspector-backdrop" onClick={onClose}>
       <div className="inspector-drawer" onClick={(e) => e.stopPropagation()}>
         <div className="pane-head" style={{ height: 42, padding: '0 14px' }}>
-          <span className="mono" style={{ color: '#f4f4f5' }}>
+          <span className="mono" style={{ color: 'var(--text-1)' }}>
             {isModel
               ? `REQ #${step.requestIndex} · STEP ${step.stepIndex} · ${step.model}`
               : `${step.type} · STEP ${step.stepIndex}`}
@@ -53,13 +53,13 @@ export default function StepInspector({ step, onClose }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)' }}>
                 <div className="metric-cell">
                   <div className="metric-k">Input</div>
-                  <div className="metric-v mono" style={{ fontSize: 14, color: '#60a5fa' }}>
+                  <div className="metric-v mono" style={{ fontSize: 14, color: 'var(--c-input)' }}>
                     {formatNum(step.inputTokens)}
                   </div>
                 </div>
                 <div className="metric-cell">
                   <div className="metric-k">Cache</div>
-                  <div className="metric-v mono" style={{ fontSize: 14, color: '#2dd4bf' }}>
+                  <div className="metric-v mono" style={{ fontSize: 14, color: 'var(--c-cache)' }}>
                     {formatNum(step.cacheReadTokens)}
                   </div>
                   <div className="metric-s mono">
@@ -70,7 +70,7 @@ export default function StepInspector({ step, onClose }) {
                 </div>
                 <div className="metric-cell">
                   <div className="metric-k">Output</div>
-                  <div className="metric-v mono" style={{ fontSize: 14, color: '#f59e0b' }}>
+                  <div className="metric-v mono" style={{ fontSize: 14, color: 'var(--c-output)' }}>
                     {formatNum(step.outputTokens)}
                   </div>
                 </div>
@@ -117,7 +117,7 @@ export default function StepInspector({ step, onClose }) {
                         className="mono"
                         style={{
                           fontSize: 11.5,
-                          color: '#f4f4f5',
+                          color: 'var(--text-1)',
                           marginBottom: 5,
                           display: 'flex',
                           justifyContent: 'space-between',
@@ -125,7 +125,7 @@ export default function StepInspector({ step, onClose }) {
                         }}
                       >
                         <span>
-                          {tc.name} <span style={{ color: '#71717a' }}>· {tc.categoryLabel}</span>
+                          {tc.name} <span style={{ color: 'var(--text-3)' }}>· {tc.categoryLabel}</span>
                         </span>
                         {hasDiff && (
                           <button

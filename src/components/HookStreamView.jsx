@@ -18,20 +18,21 @@ export default function HookStreamView({ adapters, hookFeed }) {
       <div className="adapter-grid">
         {(adapters || []).map((a) => {
           const isOpen = expandedId === a.id;
+          const meta = getProviderMeta(a.id);
           return (
             <div key={a.id} className="section-card">
               <div className="section-head">
-                <span className="provider-label" style={{ color: '#f4f4f5', textTransform: 'none', letterSpacing: 0 }}>
-                  <span className="dot" style={{ background: a.color }} />
+                <span className="provider-label" style={{ color: 'var(--text-1)', textTransform: 'none', letterSpacing: 0 }}>
+                  <span className="dot" style={{ background: meta.color || a.color }} />
                   {a.name}
                 </span>
-                <span className="mono" style={{ fontSize: 10.5, color: a.available ? '#22c55e' : '#71717a' }}>
+                <span className="mono" style={{ fontSize: 10.5, color: a.available ? 'var(--c-ok)' : 'var(--text-3)' }}>
                   {a.available ? `ACTIVE · ${a.sessionCount}` : 'STANDBY'}
                 </span>
               </div>
               <div className="section-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ fontSize: 12, color: '#a1a1aa', lineHeight: 1.45 }}>{a.description}</div>
-                <div className="mono" style={{ fontSize: 10.5, color: '#71717a', wordBreak: 'break-all' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-2)', lineHeight: 1.45 }}>{a.description}</div>
+                <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)', wordBreak: 'break-all' }}>
                   {a.paths?.length ? a.paths[0] : a.setupHint?.configPath || 'Not detected yet'}
                 </div>
                 {a.setupHint && (
@@ -71,7 +72,7 @@ export default function HookStreamView({ adapters, hookFeed }) {
           <span className="mono">{hookFeed.length} events</span>
         </div>
         {hookFeed.length === 0 ? (
-          <div className="section-body" style={{ color: '#71717a', fontSize: 12 }}>
+          <div className="section-body" style={{ color: 'var(--text-3)', fontSize: 12 }}>
             No hook events received yet in this process. Active transcripts still stream automatically via file/SQLite watchers.
           </div>
         ) : (
@@ -98,14 +99,14 @@ export default function HookStreamView({ adapters, hookFeed }) {
                           {meta.label}
                         </span>
                       </td>
-                      <td className="mono" style={{ fontSize: 11, color: '#71717a' }}>
+                      <td className="mono" style={{ fontSize: 11, color: 'var(--text-3)' }}>
                         {String(evt.conversationId).slice(0, 14)}
                       </td>
                       <td
                         className="mono"
                         style={{
                           fontSize: 11,
-                          color: evt.error ? '#ef4444' : '#a1a1aa',
+                          color: evt.error ? 'var(--c-err)' : 'var(--text-2)',
                           maxWidth: 320,
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -118,7 +119,7 @@ export default function HookStreamView({ adapters, hookFeed }) {
                             ? `${evt.toolCall.name}(${JSON.stringify(evt.toolCall.args || {}).slice(0, 80)})`
                             : evt.terminationReason || evt.modelName || (evt.invocationNum ? `invocation #${evt.invocationNum}` : '—')}
                       </td>
-                      <td className="mono" style={{ fontSize: 11, color: '#71717a' }}>
+                      <td className="mono" style={{ fontSize: 11, color: 'var(--text-3)' }}>
                         {formatRelativeTime(evt.receivedAt)}
                       </td>
                     </tr>

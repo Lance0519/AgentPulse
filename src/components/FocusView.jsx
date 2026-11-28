@@ -145,7 +145,7 @@ export default function FocusView({
   if (!session || !slice) {
     return (
       <div className="focus-stage">
-        <div className="focus-container" style={{ textAlign: 'center', color: '#8e8e98', paddingTop: 80 }}>
+        <div className="focus-container" style={{ textAlign: 'center', color: 'var(--text-3)', paddingTop: 80 }}>
           Waiting for an active AI agent session...
         </div>
       </div>
@@ -208,8 +208,8 @@ export default function FocusView({
             onClick={() => anomalyStep && onInspectStep(anomalyStep)}
           >
             <span className="dot busy" />
-            <span style={{ fontWeight: 500, color: '#f5c26b' }}>{latestAnomaly.title}</span>
-            <span style={{ color: '#a1a1aa' }}>— {latestAnomaly.detail}</span>
+            <span style={{ fontWeight: 500, color: 'var(--warn-text)' }}>{latestAnomaly.title}</span>
+            <span style={{ color: 'var(--text-2)' }}>— {latestAnomaly.detail}</span>
           </button>
         )}
 
@@ -339,8 +339,8 @@ export default function FocusView({
               <span style={{ color: bgMeta.color, fontWeight: 500 }}>
                 {backgroundActiveSession.providerLabel}
               </span>
-              <span style={{ color: '#a1a1aa' }}>is active now —</span>
-              <span style={{ color: '#e4e4e7', fontWeight: 500 }}>Switch</span>
+              <span style={{ color: 'var(--text-2)' }}>is active now —</span>
+              <span style={{ color: 'var(--text-1)', fontWeight: 500 }}>Switch</span>
             </button>
           </div>
         )}
